@@ -16,6 +16,7 @@
 #include "memory_block_io.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 
 #include "common.h"
@@ -25,6 +26,9 @@
 #include "vsag_exception.h"
 
 namespace vsag {
+namespace {
+constexpr size_t BLOCK_ALIGNMENT = 64;
+}  // namespace
 
 MemoryBlockIO::MemoryBlockIO(uint64_t block_size, Allocator* allocator)
     : BasicIO<MemoryBlockIO>(allocator),
@@ -44,7 +48,8 @@ MemoryBlockIO::MemoryBlockIO(const IOParamPtr& param, const IndexCommonParam& co
 
 MemoryBlockIO::~MemoryBlockIO() {
     for (auto* block : blocks_) {
-        this->allocator_->Deallocate(block);
+        const auto padding = block[-1];
+        this->allocator_->Deallocate(block - padding);
     }
 }
 
@@ -92,8 +97,8 @@ MemoryBlockIO::ReadImpl(uint64_t size, uint64_t offset, uint8_t* data) const {
 
 const uint8_t*
 MemoryBlockIO::DirectReadImpl(uint64_t size, uint64_t offset, bool& need_release) const {
-    if (check_valid_offset(size + offset)) {
-        if (check_in_one_block(offset, size + offset)) {
+    if (offset < this->size_ && size <= this->size_ - offset) {
+        if (size == 0 || check_in_one_block(offset, offset + size - 1)) {
             need_release = false;
             return this->get_data_ptr(offset);
         }
@@ -130,11 +135,15 @@ MemoryBlockIO::check_and_realloc(uint64_t size) {
     auto cur_block_size = this->blocks_.size();
     this->blocks_.reserve(new_block_count);
     while (cur_block_size < new_block_count) {
-        auto* ptr = static_cast<uint8_t*>(this->allocator_->Allocate(block_size_));
+        auto* ptr = static_cast<uint8_t*>(this->allocator_->Allocate(block_size_ + BLOCK_ALIGNMENT));
         if (ptr == nullptr) {
             throw VsagException(ErrorType::NO_ENOUGH_MEMORY, "MemoryBlockIO allocation failed");
         }
-        this->blocks_.emplace_back(ptr);
+        // Reserve one byte before the aligned block to recover the allocator's original pointer.
+        const auto padding = BLOCK_ALIGNMENT - reinterpret_cast<uintptr_t>(ptr) % BLOCK_ALIGNMENT;
+        auto* aligned = ptr + padding;
+        aligned[-1] = static_cast<uint8_t>(padding);
+        this->blocks_.emplace_back(aligned);
         ++cur_block_size;
     }
 }
