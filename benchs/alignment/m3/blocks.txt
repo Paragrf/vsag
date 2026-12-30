@@ -1,0 +1,28 @@
+VSAG 38d8491 N=2000000 rounds=160
+starting build
+Build seconds=524.858 rows=2000000 failed=0 ELP captured=1
+bank=0 size=536870913 block_size=134217728 count=5
+block=0 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+block=1 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+block=2 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+block=3 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+block=4 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+bank=5 size=142606337 block_size=134217728 count=2
+block=0 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+block=1 original_mod64=16 new_raw_mod64=16 aligned_mod64=0
+completed 0
+completed 10
+completed 20
+completed 30
+completed 40
+completed 50
+completed 60
+completed 70
+completed 80
+completed 90
+completed 100
+completed 110
+completed 120
+completed 130
+completed 140
+completed 150
